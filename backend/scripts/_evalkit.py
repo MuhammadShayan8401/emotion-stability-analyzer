@@ -26,6 +26,11 @@ IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 # ---------------------------------------------------------------- loading
 def load_face_items(root: Path | None, csv_path: Path | None) -> list[dict]:
     items = []
+    if csv_path and not csv_path.exists():
+        raise SystemExit(f"{csv_path} does not exist. Create it first: collect photos with frontend/public/collect.html, then run\n"
+                         f"  python scripts/merge_collections.py <zips...> --out {csv_path.parent}   (writes train.csv and test.csv)")
+    if root is not None and not root.is_dir():
+        raise SystemExit(f"{root} is not a folder. Expected {root}/happy, {root}/neutral and {root}/sad with images in them.")
     if csv_path:
         base = csv_path.parent
         with csv_path.open(newline="", encoding="utf-8") as f:

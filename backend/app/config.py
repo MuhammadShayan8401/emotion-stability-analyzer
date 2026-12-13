@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     face_backend: str = "auto"  # auto | ensemble | hse | zoo | legacy | skip  (auto: ensemble if both pretrained models exist)
     text_backend: str = "auto"  # auto | goemotions | vader | legacy | skip | none
     face_temperature: float = 3.0  # fallback softmax temperature; scripts/fit_calibration.py stores fitted values in calibration.json
+    neutral_logit_offset: float = 0.0  # subtracted from the "neutral" score before softmax. >0 makes the model readier to report Happy/Sad when it sees a mild expression (0 = off). Fit it with real data, see README
     face_tta: bool = True  # average the prediction with its horizontal mirror (small, consistent accuracy gain, ~2x face-model cost)
     calibration_file: str = "calibration.json"  # inside models_dir; produced by scripts/fit_calibration.py
     ack_model_licences: bool = False  # production guard: set true only after you cleared the licences of models flagged commercial_ok=false

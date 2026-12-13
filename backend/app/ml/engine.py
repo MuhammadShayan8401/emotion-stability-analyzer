@@ -400,8 +400,12 @@ class EmotionEngine:
         """Raw logits per model -> (7-expression probabilities, Happy/Neutral/Sad probabilities in self.labels order).
         Applies temperature, ensemble weights and the optional head from `cal` (default: the loaded calibration)."""
         cal = cal or self.cal
+        offset = self.s.neutral_logit_offset if cal.face_neutral_offset is None else cal.face_neutral_offset
         parts = {}
         for k, lg in logits.items():
+            if offset:  # pretrained expression models lean towards 'neutral'; this lowers its score so mild smiles/frowns can win
+                lg = np.array(lg, dtype=float)
+                lg[(HSE8 if k == "hse" else FACE7).index("neutral")] -= offset
             p = softmax(lg, cal.temperature(k, self.s.face_temperature))
             parts[k] = _fold_hse(p) if k == "hse" else p
         weights = {k: cal.weight(k) for k in parts}

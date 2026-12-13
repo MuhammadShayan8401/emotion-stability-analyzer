@@ -71,6 +71,15 @@ The frontend ships a standalone capture page, `frontend/public/collect.html` (se
 5. Fit on train, gate on test (commands below). Posed expressions are cleaner than real ones, so treat the result as an optimistic upper bound and add some natural, unposed captures if you can.
 Keep the zips and `eval/` private (not in git), tell volunteers how long you keep them, and delete a person's folder and consent file if they ask (quote their ID).
 
+### Expressions always read "Composed" (Neutral)?
+The pretrained face models lean towards Neutral, and mild smiles or frowns often lose to it, especially in dim light. In a test on real webcam frames the model scored a mild smile as Happy +3.4 vs Neutral +5.3. Three settings in `backend/.env` help:
+```
+NEUTRAL_LOGIT_OFFSET=3.5   # lowers the Neutral score; 0 = off (default)
+FACE_TEMPERATURE=1.5       # lower = more decisive (default 3.0)
+LABEL_MARGIN=0.08          # how far ahead a new label must be before the shown label changes (default 0.12)
+```
+Restart the backend after changing them. Check on your own camera with `python scripts/check_models.py --image photo.jpg`. These values were tuned on three photos of one person, so they are a starting point, not a validated setting: too high and neutral faces start reading as Warm or Tense. The proper fix is data: `fit_calibration.py` stores a fitted value in `calibration.json` (`face.neutral_offset`) which overrides the setting.
+
 ### Release checklist
 1. **Collect labelled data** (consent, privacy policy, delete after use): webcam captures labelled happy / neutral / sad. Name files `<person>__<n>.jpg` (or use a CSV `path,label,person,group`) so evaluation splits by *person*. Aim for 30+ people, 300+ images, and cover your users' range of skin tones, ages, lighting and cameras; put a label for it in the CSV `group` column so the gap between groups is measured. Keep a **separate test set** that is never used for fitting.
 2. **Baseline:** `pip install -r requirements-train.txt && python scripts/evaluate_models.py --faces-csv eval/labels.csv --raw` shows per-model and ensemble macro-F1 (with a person-level 95% interval), per-class recall, calibration error (ECE), skipped-frame rate and per-group gap.
@@ -108,7 +117,7 @@ Keep the zips and `eval/` private (not in git), tell volunteers how long you kee
 ## Run locally
 ```bash
 # backend
-cd backend && python -m venv .venv && .\.venv\Scripts\Activate.ps1
+cd backend && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
 python scripts/download_models.py

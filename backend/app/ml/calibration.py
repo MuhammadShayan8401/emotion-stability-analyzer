@@ -58,6 +58,7 @@ class Calibration:
     face_temperature: dict[str, float] = field(default_factory=dict)  # per backend: hse, zoo
     face_weights: dict[str, float] = field(default_factory=dict)  # ensemble weights
     face_head: Head | None = None  # features: ensembled 7-class probabilities
+    face_neutral_offset: float | None = None  # overrides settings.neutral_logit_offset when fitted
     text_temperature: float = 1.0  # divides GoEmotions logits before the sigmoid
     text_head: Head | None = None  # features: 3 group scores
     metrics: dict = field(default_factory=dict)  # held-out metrics recorded by the fit script
@@ -83,6 +84,7 @@ class Calibration:
                 "temperature": self.face_temperature,
                 "weights": self.face_weights,
                 "head": self.face_head.to_json() if self.face_head else None,
+                "neutral_offset": self.face_neutral_offset,
             },
             "text": {"temperature": self.text_temperature, "head": self.text_head.to_json() if self.text_head else None},
             "metrics": self.metrics,
@@ -95,6 +97,9 @@ class Calibration:
         face, text = d.get("face", {}), d.get("text", {})
         temps = {k: float(v) for k, v in face.get("temperature", {}).items()}
         weights = {k: float(v) for k, v in face.get("weights", {}).items()}
+        no = face.get("neutral_offset")
+        if no is not None and not (0.0 <= float(no) <= 10.0):
+            raise ValueError("calibration has out-of-range neutral offset")
         if any(not (0.05 <= t <= 50) for t in temps.values()) or any(w < 0 for w in weights.values()):
             raise ValueError("calibration has out-of-range temperature or weight")
         tt = float(text.get("temperature", 1.0))
@@ -104,6 +109,7 @@ class Calibration:
             face_temperature=temps,
             face_weights=weights,
             face_head=Head.from_json(face.get("head"), 7),
+            face_neutral_offset=(None if face.get("neutral_offset") is None else float(face["neutral_offset"])),
             text_temperature=tt,
             text_head=Head.from_json(text.get("head"), 3),
             metrics=d.get("metrics", {}),

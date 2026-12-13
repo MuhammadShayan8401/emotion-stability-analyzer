@@ -387,3 +387,29 @@ def test_metrics_endpoint_counts_frames(client, auth, face_jpeg):
         ws.receive_json()
     m = client.get("/api/models/metrics").json()
     assert m["frames"] >= 1 and m["latency_ms"]["p50"] is not None and "ok" in m["outcomes"]
+
+
+def test_neutral_offset_lets_a_mild_smile_win_without_flipping_neutral_faces():
+    """Logits measured on real webcam frames: a mild smile (happy +3.4 vs neutral +5.3) and two neutral faces."""
+    smile = np.array([-1.3, -3.2, -3.6, 3.4, 5.3, -2.4, 2.0])
+    neutral = np.array([-1.1, -1.4, -4.3, -0.1, 7.4, -3.8, 2.7])
+    base = make_engine(face_backend="zoo", text_backend="skip", face_temperature=1.5)
+    tuned = make_engine(face_backend="zoo", text_backend="skip", face_temperature=1.5, neutral_logit_offset=3.5)
+    cal = Calibration()
+    assert base.labels[int(base.from_logits({"zoo": smile}, cal)[1].argmax())] == "Neutral"  # default behaviour unchanged
+    assert tuned.labels[int(tuned.from_logits({"zoo": smile}, cal)[1].argmax())] == "Happy"
+    assert tuned.labels[int(tuned.from_logits({"zoo": neutral}, cal)[1].argmax())] == "Neutral"
+    # a fitted calibration value wins over the setting, and the offset is persisted
+    c2 = Calibration(face_neutral_offset=0.0)
+    assert tuned.labels[int(tuned.from_logits({"zoo": smile}, c2)[1].argmax())] == "Neutral"
+    assert Calibration.from_json(Calibration(face_neutral_offset=2.5).to_json()).face_neutral_offset == 2.5
+    with pytest.raises(ValueError):
+        bad = Calibration(face_neutral_offset=2.5).to_json()
+        bad["face"]["neutral_offset"] = 99
+        Calibration.from_json(bad)
+    # HSE logits have 'neutral' at a different index; the offset must hit the right one
+    hse = np.zeros(8)
+    hse[5] = 4.0  # neutral in HSE8 order
+    hse[4] = 3.0  # happy
+    _, p = tuned.from_logits({"hse": hse}, cal)
+    assert tuned.labels[int(p.argmax())] == "Happy"
