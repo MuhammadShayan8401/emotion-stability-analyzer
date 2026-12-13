@@ -1,0 +1,59 @@
+{
+  "_comment": "Source of truth for model files. sha256 = null means 'not pinned yet': run `python scripts/download_models.py --lock` once on a machine with internet access, review models/models.lock.json and copy the hashes here (or commit the lock file). `--strict` (used by the Dockerfile) refuses unpinned or mismatching files.",
+  "models": {
+    "yunet": {
+      "role": "face_detector",
+      "path": "detector/face_detection_yunet_2023mar.onnx",
+      "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "licence": "MIT",
+      "commercial_ok": true,
+      "required": true
+    },
+    "fer": {
+      "role": "face_expression",
+      "path": "face_emotion/facial_expression_recognition_mobilefacenet_2022july.onnx",
+      "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/facial_expression_recognition/facial_expression_recognition_mobilefacenet_2022july.onnx",
+      "sha256": "4f61307602fc089ce20488a31d4e4614e3c9753a7d6c41578c854858b183e1a9",
+      "licence": "Apache-2.0 code; weights trained on RAF-DB (non-commercial research licence)",
+      "commercial_ok": false,
+      "required": false
+    },
+    "hse": {
+      "role": "face_expression",
+      "path": "face_hse/enet_b0_8_best_vgaf.onnx",
+      "url": "https://github.com/HSE-asavchenko/face-emotion-recognition/raw/main/models/affectnet_emotions/onnx/enet_b0_8_best_vgaf.onnx",
+      "sha256": null,
+      "licence": "Apache-2.0 code; weights trained on AffectNet (research-only licence)",
+      "commercial_ok": false,
+      "required": false
+    },
+    "text_model": {
+      "role": "text_emotion",
+      "path": "text_goemotions/model_quantized.onnx",
+      "url": "https://huggingface.co/SamLowe/roberta-base-go_emotions-onnx/resolve/main/onnx/model_quantized.onnx",
+      "sha256": null,
+      "licence": "MIT (model); GoEmotions data is Apache-2.0",
+      "commercial_ok": true,
+      "required": false
+    },
+    "text_tok": {
+      "role": "text_emotion",
+      "path": "text_goemotions/tokenizer.json",
+      "url": "https://huggingface.co/SamLowe/roberta-base-go_emotions-onnx/resolve/main/tokenizer.json",
+      "sha256": null,
+      "licence": "MIT",
+      "commercial_ok": true,
+      "required": false
+    },
+    "text_cfg": {
+      "role": "text_emotion",
+      "path": "text_goemotions/config.json",
+      "url": "https://huggingface.co/SamLowe/roberta-base-go_emotions/resolve/main/config.json",
+      "sha256": null,
+      "licence": "MIT",
+      "commercial_ok": true,
+      "required": false
+    }
+  }
+}

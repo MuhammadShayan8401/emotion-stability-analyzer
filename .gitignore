@@ -1,0 +1,29 @@
+
+# Dependencies and build files
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local data and databases
+backend/data/
+*.db
+
+# All ML model files
+backend/models/
+legacy/models/
+
+# Model file extensions (anywhere in project)
+*.h5
+*.onnx
+*.pkl
+*.pt
+*.pth
+*.safetensors
+*.tflite
+*.pb

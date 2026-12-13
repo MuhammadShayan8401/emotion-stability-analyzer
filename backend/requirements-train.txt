@@ -1,0 +1,4 @@
+# Only for fitting/evaluating models on your own data (scripts/fit_calibration.py, evaluate_models.py, prepare_goemotions.py).
+-r requirements.txt
+scikit-learn>=1.4
+datasets>=2.19   # only prepare_goemotions.py

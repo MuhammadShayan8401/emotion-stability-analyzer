@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: esa
+      POSTGRES_PASSWORD: esa
+      POSTGRES_DB: esa
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esa"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      PORT: 8000
+      ENV: development
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-dev-only-change-me}
+      DATABASE_URL: postgresql://esa:esa@db:5432/esa
+      CORS_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  pgdata:

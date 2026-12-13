@@ -1,0 +1,2 @@
+# Only needed to run your own Keras models (FACE_BACKEND=legacy / TEXT_BACKEND=legacy). Adds ~500 MB.
+tensorflow-cpu>=2.16

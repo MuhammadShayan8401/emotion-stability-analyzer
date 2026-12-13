@@ -1,0 +1,7 @@
+tests
+data
+__pycache__
+.pytest_cache
+.env
+models/cnn_model
+models/text_model

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poise data collection</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d2a26; --mute:#5d6b66; --line:#dcdfd8; --accent:#1f7a5c; --accent-ink:#fff; --warn:#a15c00; --danger:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121816; --card:#1a2220; --ink:#e8efec; --mute:#9baba5; --line:#2c3835; --accent:#43b58f; --accent-ink:#0c1512; --warn:#e0a24a; --danger:#f2867f; } }
+  :root[data-theme="dark"] { --bg:#121816; --card:#1a2220; --ink:#e8efec; --mute:#9baba5; --line:#2c3835; --accent:#43b58f; --accent-ink:#0c1512; --warn:#e0a24a; --danger:#f2867f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.1rem; margin:0 0 8px; }
+  p { margin:0 0 12px; } .mute { color:var(--mute); font-size:.92rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:16px 0; }
+  ul { margin:0 0 12px; padding-left:20px; } li { margin:4px 0; }
+  button, select { font:inherit; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:10px 14px; min-height:44px; cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .video { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:4/3; max-width:480px; margin:0 auto 12px; }
+  video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+  .count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:4.5rem; font-weight:700; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.7); pointer-events:none; }
+  .bar { height:10px; border-radius:6px; background:var(--line); overflow:hidden; } .bar > i { display:block; height:100%; background:var(--accent); width:0; transition:width .3s; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .grid3 button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:14px 8px; }
+  .grid3 b { font-size:1.05rem; } .grid3 small { color:var(--mute); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; }
+  .thumb { position:relative; border-radius:8px; overflow:hidden; border:2px solid var(--line); aspect-ratio:4/3; background:#000; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb span { position:absolute; left:4px; bottom:4px; font-size:.7rem; background:rgba(0,0,0,.65); color:#fff; padding:1px 6px; border-radius:6px; }
+  .thumb button { position:absolute; top:2px; right:2px; min-height:28px; min-width:28px; padding:0; font-size:1rem; line-height:1; border-radius:50%; }
+  .notice { border-left:4px solid var(--warn); padding:8px 12px; background:var(--card); border-radius:6px; margin:12px 0; }
+  .err { color:var(--danger); font-weight:600; }
+  label.chk { display:flex; gap:10px; align-items:flex-start; margin:10px 0; } label.chk input { width:22px; height:22px; margin-top:2px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Help test the emotion model</h1>
+  <p class="mute">A short, voluntary photo session. Your photos stay on this device until you choose to download and send them.</p>
+
+  <!-- 1. consent -->
+  <section class="card" id="consent">
+    <h2>Before you start</h2>
+    <ul>
+      <li><b>What is recorded:</b> small webcam photos of your face, each with the expression label you pick (happy, neutral or sad), a random ID (not your name) and the lighting you choose.</li>
+      <li><b>Where it goes:</b> nowhere automatically. Nothing is uploaded by this page. At the end you download a zip file you can open and check, and send it to the organizer yourself.</li>
+      <li><b>What it is for:</b> only to measure and tune the emotion-estimation model. It will not be used to identify you, sold, or shared.</li>
+      <li><b>Your choices:</b> you can delete any photo before downloading, stop at any time, and ask the organizer to delete your data later. Quote your random ID (shown below) when you do.</li>
+      <li>Only you should be in the picture. You must be 18 or older (or have a parent or guardian with you who agrees).</li>
+      <li>These are <b>posed</b> expressions, so they test the model on clear examples. They do not show your real feelings.</li>
+    </ul>
+    <label class="chk"><input type="checkbox" id="agree"> <span>I have read this and agree to take part. I am 18 or older, or have a guardian's agreement.</span></label>
+    <button class="primary" id="startBtn" disabled>Start camera</button>
+    <p class="err" id="camErr" role="alert" hidden></p>
+  </section>
+
+  <!-- 2. capture -->
+  <section id="capture" hidden>
+    <div class="card">
+      <div class="video"><video id="vid" playsinline muted></video><div class="count" id="count" aria-live="assertive"></div></div>
+      <p class="mute" id="tip" style="text-align:center">Centre your face, look at the camera, and keep the light on your face.</p>
+      <div class="row" style="justify-content:center;margin-bottom:12px">
+        <label for="lighting">Lighting now:&nbsp;</label>
+        <select id="lighting">
+          <option value="bright">Bright, even</option><option value="dim">Dim room</option>
+          <option value="side">Light from one side</option><option value="backlit">Window behind me</option><option value="outdoor">Outdoors</option>
+        </select>
+      </div>
+      <div class="grid3" id="btns">
+        <button data-label="happy"><b>Happy</b><small id="n-happy">0 photos</small></button>
+        <button data-label="neutral"><b>Neutral</b><small id="n-neutral">0 photos</small></button>
+        <button data-label="sad"><b>Sad</b><small id="n-sad">0 photos</small></button>
+      </div>
+      <p class="mute" style="margin-top:12px">Tap an expression, then hold it while 8 photos are taken. Do each one 3 times, changing the lighting or your head angle slightly between rounds. Make the expression natural, not exaggerated.</p>
+      <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+      <p class="mute" id="progText">0 of 72 recommended photos</p>
+    </div>
+
+    <div class="card">
+      <h2>Your photos <span class="mute" id="total"></span></h2>
+      <p class="mute">Remove any photo where the expression does not match its label, or that is blurry or has someone else in it.</p>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Finish</h2>
+      <p class="mute">Your random ID: <b id="pid"></b></p>
+      <div class="row">
+        <button class="primary" id="dl" disabled>Download zip</button>
+        <button id="wipe">Delete everything</button>
+      </div>
+      <p class="mute" id="dlNote"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const TARGET = 72, BURST = 8, GAP_MS = 450;
+const $ = (id) => document.getElementById(id);
+const LABELS = ["happy", "neutral", "sad"];
+const CONSENT_VERSION = "2026-12-v1";
+const shots = []; // {id, label, lighting, blob, url}
+let stream = null, busy = false, seq = 0;
+
+// organizer can tag a cohort: collect.html?group=cohortA  (letters, digits, - and _ only)
+const urlGroup = (new URLSearchParams(location.search).get("group") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+
+function personId() {
+  try { const v = localStorage.getItem("poise_person"); if (v && /^[0-9a-f]{8}$/.test(v)) return v; } catch (e) {}
+  const a = new Uint8Array(4); crypto.getRandomValues(a);
+  const v = Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+  try { localStorage.setItem("poise_person", v); } catch (e) {} // same browser, same ID: repeat sessions are not counted as new people
+  return v;
+}
+const PID = personId();
+$("pid").textContent = PID;
+
+$("agree").addEventListener("change", () => { $("startBtn").disabled = !$("agree").checked; });
+$("startBtn").addEventListener("click", async () => {
+  $("camErr").hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return fail("This browser cannot open the camera here. Use https:// (or localhost) in a current Chrome, Edge, Firefox or Safari.");
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+  } catch (e) {
+    return fail("Camera access was blocked. Allow the camera for this page in your browser settings, then press Start again.");
+  }
+  $("vid").srcObject = stream;
+  await $("vid").play();
+  $("consent").hidden = true; $("capture").hidden = false;
+  window.__consentAt = new Date().toISOString();
+});
+function fail(msg) { const e = $("camErr"); e.textContent = msg; e.hidden = false; }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function grab() {
+  // Same pipeline as the live app: 320 px wide, JPEG quality 0.6, NOT mirrored. Train data must look like serving data.
+  const v = $("vid"), c = document.createElement("canvas");
+  c.width = 320; c.height = Math.round((320 * (v.videoHeight || 240)) / (v.videoWidth || 320));
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, "image/jpeg", 0.6));
+}
+
+document.querySelectorAll("#btns button").forEach((b) => b.addEventListener("click", async () => {
+  if (busy) return;
+  busy = true; setButtons(true);
+  const label = b.dataset.label;
+  for (let i = 3; i >= 1; i--) { $("count").textContent = i; await sleep(800); }
+  $("count").textContent = "";
+  $("tip").textContent = "Hold it… taking photos";
+  for (let i = 0; i < BURST; i++) {
+    const blob = await grab();
+    if (blob) shots.push({ id: ++seq, label, lighting: $("lighting").value, blob, url: URL.createObjectURL(blob) });
+    render();
+    await sleep(GAP_MS);
+  }
+  $("tip").textContent = "Done. Pick the next expression, or review your photos below.";
+  busy = false; setButtons(false);
+}));
+function setButtons(off) { document.querySelectorAll("#btns button").forEach((x) => (x.disabled = off)); }
+
+function render() {
+  for (const l of LABELS) $("n-" + l).textContent = shots.filter((s) => s.label === l).length + " photos";
+  const n = shots.length;
+  $("prog").style.width = Math.min(100, (n / TARGET) * 100) + "%";
+  $("progText").textContent = n + " of " + TARGET + " recommended photos";
+  $("total").textContent = "(" + n + ")";
+  const t = $("thumbs"); t.textContent = "";
+  for (const s of shots) {
+    const d = document.createElement("div"); d.className = "thumb";
+    const im = document.createElement("img"); im.src = s.url; im.alt = s.label + " photo";
+    const sp = document.createElement("span"); sp.textContent = s.label;
+    const x = document.createElement("button"); x.textContent = "\u00d7"; x.setAttribute("aria-label", "Remove this " + s.label + " photo");
+    x.addEventListener("click", () => { URL.revokeObjectURL(s.url); shots.splice(shots.indexOf(s), 1); render(); });
+    d.append(im, sp, x); t.append(d);
+  }
+  $("dl").disabled = n === 0;
+  const low = LABELS.filter((l) => shots.filter((s) => s.label === l).length < 8);
+  $("dlNote").textContent = n === 0 ? "" : low.length ? "Tip: aim for at least 8 photos of each expression (missing: " + low.join(", ") + ")." : "";
+}
+
+// ---------------------------------------------------------------- zip (store only; JPEGs do not compress)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function makeZip(files) { // files: [{name, data: Uint8Array}]
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, name);
+    off += 30 + name.length + size;
+  }
+  const csize = central.reduce((a, p) => a + (p.byteLength ?? p.length), 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+}
+
+$("dl").addEventListener("click", async () => {
+  if (!shots.length) return;
+  const enc = new TextEncoder(), files = [];
+  const counters = {}; let csv = "path,label,person,group,lighting\n";
+  for (const s of shots) {
+    counters[s.label] = (counters[s.label] || 0) + 1;
+    const name = "images/" + PID + "__" + s.label + "_" + String(counters[s.label]).padStart(3, "0") + ".jpg";
+    files.push({ name, data: new Uint8Array(await s.blob.arrayBuffer()) });
+    csv += [name, s.label, PID, urlGroup || s.lighting, s.lighting].join(",") + "\n";
+  }
+  files.push({ name: "labels.csv", data: enc.encode(csv) });
+  files.push({ name: "consent.txt", data: enc.encode(
+    "Poise data collection consent\nversion: " + CONSENT_VERSION + "\nperson_id: " + PID + "\nagreed_at: " + (window.__consentAt || "") + "\nphotos: " + shots.length + "\n" +
+    "Participant agreed that webcam photos with expression labels may be used only to measure and tune the emotion-estimation model, and may ask the organizer to delete them.\n") });
+  const url = URL.createObjectURL(makeZip(files));
+  const a = document.createElement("a"); a.href = url; a.download = "poise-collection-" + PID + ".zip"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $("dlNote").textContent = "Downloaded. Open the zip to check it, then send it to the organizer. Nothing has been uploaded.";
+});
+
+$("wipe").addEventListener("click", () => {
+  if (!confirm("Delete all photos taken in this session? This cannot be undone.")) return;
+  shots.forEach((s) => URL.revokeObjectURL(s.url)); shots.length = 0; render();
+});
+addEventListener("pagehide", () => { if (stream) stream.getTracks().forEach((t) => t.stop()); });
+render();
+</script>
+</body>
+</html>
